@@ -1,0 +1,14 @@
+<?php
+
+namespace Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+
+class StudentUnitTest extends TestCase
+{
+    public function test_thay_bang_ten_tinh_huong_cua_nhom(): void
+    {
+        // Chuẩn bị dữ liệu, gọi một hàm nghiệp vụ và so sánh kết quả với đặc tả.
+        $this->fail('Thay phần này bằng test case do nhóm tự thiết kế.');
+    }
+}

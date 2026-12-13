@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: Student Portal API
+  version: 1.0.0-reference
+  description: API cung cấp dữ liệu học vụ cho Cổng thông tin sinh viên.
+servers:
+  - url: http://127.0.0.1:8000/api
+components:
+  securitySchemes:
+    basicLab:
+      type: http
+      scheme: basic
+  schemas:
+    Error:
+      type: object
+      required: [code, message, details, trace_id]
+      properties:
+        code: {type: string, example: REG_CREDIT_LIMIT}
+        message: {type: string}
+        details: {type: object, additionalProperties: true}
+        trace_id: {type: string, format: uuid}
+    RegistrationRequest:
+      type: object
+      required: [section_id]
+      properties:
+        section_id: {type: integer}
+        request_id: {type: string, maxLength: 64}
+    PaymentRequest:
+      type: object
+      required: [invoice_id, request_id, result]
+      properties:
+        invoice_id: {type: integer}
+        request_id: {type: string, maxLength: 64}
+        result: {type: string, enum: [success, failure, timeout]}
+paths:
+  /auth/login:
+    post:
+      summary: Kiểm tra thông tin đăng nhập cho lab
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string}
+                password: {type: string, format: password}
+      responses:
+        '200': {description: Hợp lệ}
+        '401': {description: Sai hoặc đang bị khóa, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /me:
+    get:
+      summary: Lấy hồ sơ sinh viên hiện tại
+      security: [{basicLab: []}]
+      responses:
+        '200': {description: Hồ sơ}
+        '401': {description: Chưa xác thực}
+    patch:
+      summary: Cập nhật email phone address theo whitelist
+      security: [{basicLab: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: {type: string, format: email, maxLength: 254}
+                phone: {type: string, pattern: '^0[0-9]{9}$'}
+                address: {type: string, maxLength: 255}
+      responses:
+        '200': {description: Hồ sơ đã cập nhật}
+        '422': {description: Validation error}
+  /sections:
+    get:
+      summary: Danh sách lớp học phần
+      security: [{basicLab: []}]
+      parameters:
+        - in: query
+          name: q
+          schema: {type: string}
+      responses:
+        '200': {description: Danh sách lớp}
+  /registrations:
+    get:
+      summary: Lịch sử đăng ký của sinh viên hiện tại
+      security: [{basicLab: []}]
+      responses:
+        '200': {description: Danh sách đăng ký}
+    post:
+      summary: Đăng ký lớp học phần
+      security: [{basicLab: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegistrationRequest'}
+      responses:
+        '201': {description: Đăng ký thành công}
+        '409': {description: Xung đột}
+        '422': {description: Vi phạm quy tắc nghiệp vụ, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  /registrations/{id}:
+    delete:
+      summary: Hủy đăng ký thuộc sinh viên hiện tại
+      security: [{basicLab: []}]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: integer}
+      responses:
+        '200': {description: Đã hủy}
+        '403': {description: Sai quyền sở hữu}
+        '409': {description: Trạng thái không hợp lệ}
+  /invoices:
+    get:
+      summary: Hóa đơn của sinh viên hiện tại
+      security: [{basicLab: []}]
+      responses:
+        '200': {description: Danh sách hóa đơn}
+  /payments:
+    get:
+      summary: Lịch sử giao dịch của sinh viên hiện tại
+      security: [{basicLab: []}]
+      responses:
+        '200': {description: Danh sách giao dịch}
+    post:
+      summary: Tạo giao dịch thanh toán
+      security: [{basicLab: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentRequest'}
+      responses:
+        '201': {description: Giao dịch được tạo}
+        '409': {description: Idempotency hoặc trạng thái xung đột}
+  /payments/{id}/refund:
+    post:
+      summary: Hoàn toàn bộ giao dịch Success một lần
+      security: [{basicLab: []}]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: integer}
+      responses:
+        '200': {description: Đã hoàn tiền}
+        '409': {description: Không đủ điều kiện hoàn}

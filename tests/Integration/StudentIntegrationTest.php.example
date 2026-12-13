@@ -1,0 +1,14 @@
+<?php
+
+namespace Tests\Integration;
+
+use PHPUnit\Framework\TestCase;
+
+class StudentIntegrationTest extends TestCase
+{
+    public function test_thay_bang_ten_tinh_huong_tich_hop_cua_nhom(): void
+    {
+        // Có thể tạo stub cho module chưa sẵn sàng, rồi gọi service tích hợp.
+        $this->fail('Thay phần này bằng test case do nhóm tự thiết kế.');
+    }
+}
