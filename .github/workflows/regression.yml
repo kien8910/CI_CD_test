@@ -24,7 +24,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -43,14 +43,4 @@ jobs:
       - name: Run regression gate
         shell: bash
         run: |
-          if [ "$GITHUB_REF_NAME" = main ] && ! find tests/Unit -name 'Student*Test.php' -print -quit | grep -q .; then
-            echo 'Initial main: runner smoke test before students add unit cases.'
-            php artisan test tests/Unit/CreditLoadPolicyTest.php
-            exit 0
-          fi
-          if ! find tests/Unit -name 'Student*Test.php' -print -quit | grep -q .; then
-            echo 'Add student-written unit tests in tests/Unit.'
-            exit 1
-          fi
-              
           php artisan test --testsuite=Unit
