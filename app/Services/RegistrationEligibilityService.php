@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Contracts\CourseResultProvider;
-use App\Support\DefectSwitch;
 
 class RegistrationEligibilityService
 {
@@ -15,9 +14,9 @@ class RegistrationEligibilityService
     ) {}
 
     /**
-     * @param  array<int, array{weekday: int, start_time: string, end_time: string}>  $registeredSlots
-     * @param  array{weekday: int, start_time: string, end_time: string}  $candidateSlot
-     * @param  array<int, int>  $requiredCourseIds
+     * @param array<int, array{weekday: int, start_time: string, end_time: string}> $registeredSlots
+     * @param array{weekday: int, start_time: string, end_time: string} $candidateSlot
+     * @param array<int, int> $requiredCourseIds
      * @return array{allowed: bool, code: string|null, message: string, details: array<string, mixed>}
      */
     public function evaluate(
@@ -28,12 +27,6 @@ class RegistrationEligibilityService
         array $candidateSlot,
         array $requiredCourseIds = [],
     ): array {
-        $scheduleCheckedFirst = (new DefectSwitch)->active('integration_registration_check_order');
-
-        if ($scheduleCheckedFirst && $this->scheduleConflicts->hasConflict($registeredSlots, $candidateSlot)) {
-            return $this->scheduleConflictResult();
-        }
-
         $creditDecision = $this->creditLoad->evaluate($currentCredits, $requestedCredits);
         if (! $creditDecision['allowed']) {
             return [
@@ -46,8 +39,13 @@ class RegistrationEligibilityService
             ];
         }
 
-        if (! $scheduleCheckedFirst && $this->scheduleConflicts->hasConflict($registeredSlots, $candidateSlot)) {
-            return $this->scheduleConflictResult();
+        if ($this->scheduleConflicts->hasConflict($registeredSlots, $candidateSlot)) {
+            return [
+                'allowed' => false,
+                'code' => 'REG_SCHEDULE_CONFLICT',
+                'message' => 'Lịch học bị trùng với một lớp đã đăng ký.',
+                'details' => [],
+            ];
         }
 
         $missingCourseIds = $this->prerequisites->missingCourseIds(
@@ -71,17 +69,6 @@ class RegistrationEligibilityService
                 'total_credits' => $creditDecision['total_credits'],
                 'max_credits' => CreditLoadPolicy::MAX_CREDITS_PER_TERM,
             ],
-        ];
-    }
-
-    /** @return array{allowed: false, code: string, message: string, details: array<string, mixed>} */
-    private function scheduleConflictResult(): array
-    {
-        return [
-            'allowed' => false,
-            'code' => 'REG_SCHEDULE_CONFLICT',
-            'message' => 'Lịch học bị trùng với một lớp đã đăng ký.',
-            'details' => [],
         ];
     }
 }
