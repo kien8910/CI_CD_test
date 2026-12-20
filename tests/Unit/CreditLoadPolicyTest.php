@@ -13,6 +13,7 @@ class CreditLoadPolicyTest extends TestCase
         return [
             'ordinary accepted registration' => [12, 3, true, null, 15],
             'ordinary rejected registration' => [28, 5, false, 'REG_CREDIT_LIMIT', 33],
+            'boundary value accepted registration' => [12, 18, true, null, 30],
         ];
     }
 
